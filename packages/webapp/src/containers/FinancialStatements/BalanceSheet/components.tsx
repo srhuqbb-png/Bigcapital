@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useRef } from 'react';
 import {
   Button,
@@ -19,7 +18,7 @@ import {
   AppToaster,
 } from '@/components';
 
-import FinancialLoadingBar from '../FinancialLoadingBar';
+import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import { useBalanceSheetContext } from './BalanceSheetProvider';
 import { FinancialComputeAlert } from '../FinancialReportPage';
 import { dynamicColumns } from './dynamicColumns';
@@ -44,7 +43,7 @@ export function BalanceSheetAlerts() {
     return null;
   }
   // Can't continue if the cost compute job is not running.
-  if (!balanceSheet.meta.is_cost_compute_running) {
+  if (!balanceSheet?.meta?.isCostComputeRunning) {
     return null;
   }
   return (
@@ -75,14 +74,15 @@ export function BalanceSheetLoadingBar() {
  * Retrieve balance sheet columns.
  */
 export const useBalanceSheetColumns = () => {
-  // Balance sheet context.
-  const {
-    balanceSheet: { table },
-  } = useBalanceSheetContext();
+  const { balanceSheet } = useBalanceSheetContext();
 
   return React.useMemo(
-    () => dynamicColumns(table.columns, table.rows),
-    [table],
+    () =>
+      dynamicColumns(
+        balanceSheet?.table?.columns ?? [],
+        balanceSheet?.table?.rows ?? [],
+      ),
+    [balanceSheet?.table],
   );
 };
 

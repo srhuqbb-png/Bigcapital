@@ -46,10 +46,9 @@ function ReceiptFormProvider({ receiptId, ...props }) {
   const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
 
   // Fetch customers list.
-  const {
-    data: { customers },
-    isLoading: isCustomersLoading,
-  } = useCustomers({ page_size: 10000 });
+  const { data: customersData, isLoading: isCustomersLoading } = useCustomers({
+    page_size: 10000,
+  });
 
   // Fetch warehouses list.
   const {
@@ -69,37 +68,22 @@ function ReceiptFormProvider({ receiptId, ...props }) {
   const stringifiedFilterRoles = React.useMemo(
     () =>
       JSON.stringify([
-        {
-          index: 1,
-          fieldKey: 'sellable',
-          value: true,
-          condition: '&&',
-          comparator: 'equals',
-        },
-        {
-          index: 2,
-          fieldKey: 'active',
-          value: true,
-          condition: '&&',
-          comparator: 'equals',
-        },
+        { index: 1, fieldKey: 'sellable', value: true, condition: '&&', comparator: 'equals' },
+        { index: 2, fieldKey: 'active', value: true, condition: '&&', comparator: 'equals' },
       ]),
     [],
   );
 
   // Handle fetch Items data table or list.
-  const {
-    data: { items },
-    isLoading: isItemsLoading,
-  } = useItems({
+  const { data: itemsData, isLoading: isItemsLoading } = useItems({
     page_size: 10000,
     stringified_filter_roles: stringifiedFilterRoles,
   });
   // Fetch project list.
-  const {
-    data: { projects },
-    isLoading: isProjectsLoading,
-  } = useProjects({}, { enabled: !!isProjectsFeatureCan });
+  const { data: projectsData, isLoading: isProjectsLoading } = useProjects(
+    {},
+    { enabled: !!isProjectsFeatureCan },
+  );
 
   // Fetches branding templates of receipt.
   const { data: brandingTemplates, isLoading: isBrandingTemplatesLoading } =
@@ -132,12 +116,12 @@ function ReceiptFormProvider({ receiptId, ...props }) {
   const provider = {
     receiptId,
     receipt,
-    accounts,
-    customers,
-    items,
-    branches,
-    warehouses,
-    projects,
+    accounts: accounts ?? [],
+    customers: customersData?.data ?? [],
+    items: itemsData?.data ?? [],
+    branches: branches ?? [],
+    warehouses: warehouses ?? [],
+    projects: projectsData?.projects ?? [],
     submitPayload,
 
     isNewMode,

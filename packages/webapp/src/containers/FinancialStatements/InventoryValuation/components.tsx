@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { useMemo, useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import intl from 'react-intl-universal';
 import classNames from 'classnames';
 import { AppToaster, If, Stack } from '@/components';
@@ -7,7 +6,7 @@ import { Align } from '@/constants';
 import { getColumnWidth } from '@/utils';
 import { CellTextSpan } from '@/components/Datatable/Cells';
 import { useInventoryValuationContext } from './InventoryValuationProvider';
-import FinancialLoadingBar from '../FinancialLoadingBar';
+import { FinancialLoadingBar } from '../FinancialLoadingBar';
 import {
   Classes,
   Intent,
@@ -26,25 +25,25 @@ import {
  */
 export const useInventoryValuationTableColumns = () => {
   // inventory valuation context
-  const {
-    inventoryValuation: { tableRows },
-  } = useInventoryValuationContext();
+  const { inventoryValuation } = useInventoryValuationContext();
+  const tableRows = (inventoryValuation as any)?.tableRows ?? [];
 
   return useMemo(
     () => [
       {
         Header: intl.get('item_name'),
-        accessor: (row) => (row.code ? `${row.name} - ${row.code}` : row.name),
+        accessor: (row: Record<string, unknown>) =>
+          row.code ? `${row.name} - ${row.code}` : row.name,
         className: 'name',
         width: 240,
         textOverview: true,
       },
       {
         Header: intl.get('quantity'),
-        accessor: 'quantity_formatted',
+        accessor: 'quantityFormatted',
         Cell: CellTextSpan,
-        className: 'quantity_formatted',
-        width: getColumnWidth(tableRows, `quantity_formatted`, {
+        className: 'quantityFormatted',
+        width: getColumnWidth(tableRows, `quantityFormatted`, {
           minWidth: 120,
         }),
         textOverview: true,
@@ -52,10 +51,10 @@ export const useInventoryValuationTableColumns = () => {
       },
       {
         Header: intl.get('asset_value'),
-        accessor: 'valuation_formatted',
+        accessor: 'valuationFormatted',
         Cell: CellTextSpan,
         className: 'valuation',
-        width: getColumnWidth(tableRows, `valuation_formatted`, {
+        width: getColumnWidth(tableRows, `valuationFormatted`, {
           minWidth: 120,
         }),
         textOverview: true,
@@ -63,10 +62,10 @@ export const useInventoryValuationTableColumns = () => {
       },
       {
         Header: intl.get('average'),
-        accessor: 'average_formatted',
+        accessor: 'averageFormatted',
         Cell: CellTextSpan,
-        className: 'average_formatted',
-        width: getColumnWidth(tableRows, `average_formatted`, {
+        className: 'averageFormatted',
+        width: getColumnWidth(tableRows, `averageFormatted`, {
           minWidth: 120,
         }),
         textOverview: true,
@@ -95,7 +94,7 @@ export function InventoryValuationLoadingBar() {
  * @returns {JSX.Element}
  */
 export const InventoryValuationExportMenu = () => {
-  const toastKey = useRef(null);
+  const toastKey = useRef<string | number | undefined>(undefined);
   const commonToastConfig = {
     isCloseButtonShown: true,
     timeout: 2000,

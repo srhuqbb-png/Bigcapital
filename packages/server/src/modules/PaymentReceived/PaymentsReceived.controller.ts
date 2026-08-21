@@ -22,9 +22,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { PaymentReceivesApplication } from './PaymentReceived.application';
-import {
-  PaymentReceiveMailOptsDTO,
-} from './types/PaymentReceived.types';
+import { PaymentReceiveMailOptsDTO } from './types/PaymentReceived.types';
 import { GetPaymentsReceivedQueryDto } from './dtos/GetPaymentsReceivedQuery.dto';
 import {
   CreatePaymentReceivedDto,
@@ -34,6 +32,8 @@ import { AcceptType } from '@/constants/accept-type';
 import { PaymentReceivedResponseDto } from './dtos/PaymentReceivedResponse.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { PaymentReceivedStateResponseDto } from './dtos/PaymentReceivedStateResponse.dto';
+import { PaymentReceivedHtmlContentResponseDto } from './dtos/PaymentReceivedHtmlResponse.dto';
+import { PaymentReceiveEditPageResponseDto } from './dtos/PaymentReceiveEditPageResponse.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import {
   BulkDeleteDto,
@@ -50,11 +50,13 @@ import { PaymentReceiveAction } from './types/PaymentReceived.types';
 @ApiExtraModels(PaymentReceivedResponseDto)
 @ApiExtraModels(PaginatedResponseDto)
 @ApiExtraModels(PaymentReceivedStateResponseDto)
+@ApiExtraModels(PaymentReceivedHtmlContentResponseDto)
+@ApiExtraModels(PaymentReceiveEditPageResponseDto)
 @ApiExtraModels(ValidateBulkDeleteResponseDto)
 @ApiCommonHeaders()
 @UseGuards(AuthorizationGuard, PermissionGuard)
 export class PaymentReceivesController {
-  constructor(private paymentReceivesApplication: PaymentReceivesApplication) { }
+  constructor(private paymentReceivesApplication: PaymentReceivesApplication) {}
 
   @Post(':id/mail')
   @HttpCode(200)
@@ -75,8 +77,8 @@ export class PaymentReceivesController {
   @Get(':id/edit-page')
   @ApiResponse({
     status: 200,
-    description:
-      'The payment received edit page has been successfully retrieved.',
+    description: 'The payment received edit page data.',
+    schema: { $ref: getSchemaPath(PaymentReceiveEditPageResponseDto) },
   })
   public getPaymentReceiveEditPage(
     @Param('id', ParseIntPipe) paymentReceiveId: number,
@@ -155,9 +157,7 @@ export class PaymentReceivesController {
       ],
     },
   })
-  public getPaymentsReceived(
-    @Query() filterDTO: GetPaymentsReceivedQueryDto,
-  ) {
+  public getPaymentsReceived(@Query() filterDTO: GetPaymentsReceivedQueryDto) {
     return this.paymentReceivesApplication.getPaymentsReceived(filterDTO);
   }
 
@@ -190,9 +190,7 @@ export class PaymentReceivesController {
     status: 200,
     description: 'Payments received deleted successfully.',
   })
-  public bulkDeletePaymentsReceived(
-    @Body() bulkDeleteDto: BulkDeleteDto,
-  ) {
+  public bulkDeletePaymentsReceived(@Body() bulkDeleteDto: BulkDeleteDto) {
     return this.paymentReceivesApplication.bulkDeletePaymentReceives(
       bulkDeleteDto.ids,
       { skipUndeletable: bulkDeleteDto.skipUndeletable ?? false },
@@ -236,8 +234,17 @@ export class PaymentReceivesController {
     status: 200,
     description:
       'The payment received details have been successfully retrieved.',
-    schema: {
-      $ref: getSchemaPath(PaymentReceivedResponseDto),
+    content: {
+      'application/json': {
+        schema: {
+          $ref: getSchemaPath(PaymentReceivedResponseDto),
+        },
+      },
+      'application/json+html': {
+        schema: {
+          $ref: getSchemaPath(PaymentReceivedHtmlContentResponseDto),
+        },
+      },
     },
   })
   public async getPaymentReceive(
@@ -246,9 +253,10 @@ export class PaymentReceivesController {
     @Res({ passthrough: true }) res: Response,
   ) {
     if (acceptHeader?.includes(AcceptType.ApplicationPdf)) {
-      const [pdfContent, filename] = await this.paymentReceivesApplication.getPaymentReceivePdf(
-        paymentReceiveId,
-      );
+      const [pdfContent, filename] =
+        await this.paymentReceivesApplication.getPaymentReceivePdf(
+          paymentReceiveId,
+        );
       res.set({
         'Content-Type': 'application/pdf',
         'Content-Length': pdfContent.length,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React from 'react';
 import intl from 'react-intl-universal';
 import styled from 'styled-components';
@@ -10,15 +9,21 @@ import { ReportDataTable, FinancialSheet } from '@/components';
 import { useTrialBalanceSheetContext } from './TrialBalanceProvider';
 import { useTrialBalanceSheetTableColumns } from './hooks';
 
+interface TrialBalanceSheetTableProps {
+  companyName: string;
+}
+
 /**
  * Trial Balance sheet data table.
  */
-export default function TrialBalanceSheetTable({ companyName }) {
+export function TrialBalanceSheetTable({
+  companyName,
+}: TrialBalanceSheetTableProps) {
   // Trial balance sheet context.
-  const {
-    trialBalanceSheet: { table, query, meta },
-    isLoading,
-  } = useTrialBalanceSheetContext();
+  const { trialBalanceSheet } = useTrialBalanceSheetContext();
+
+  const table = (trialBalanceSheet as any)?.table;
+  const meta = (trialBalanceSheet as any)?.meta;
 
   // Trial balance sheet table columns.
   const columns = useTrialBalanceSheetTableColumns();
@@ -27,14 +32,12 @@ export default function TrialBalanceSheetTable({ companyName }) {
     <FinancialSheet
       companyName={companyName}
       sheetType={intl.get('trial_balance_sheet')}
-      dateText={meta?.formatted_date_range ?? meta?.formatted_as_date}
-      name="trial-balance"
-      loading={isLoading}
+      dateText={meta?.formattedDateRange ?? meta?.formattedAsDate}
       basis={'cash'}
     >
       <TrialBalanceDataTable
         columns={columns}
-        data={table.rows}
+        data={table?.rows}
         expandable={true}
         expandToggleColumn={1}
         expandColumnSpace={1}

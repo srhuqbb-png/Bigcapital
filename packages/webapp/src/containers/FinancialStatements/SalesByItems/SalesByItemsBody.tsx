@@ -1,22 +1,21 @@
-// @ts-nocheck
-import React from 'react';
-import * as R from 'ramda';
-
+import { pipe } from 'fp-ts/function';
 import { FinancialReportBody } from '../FinancialReportPage';
 import { FinancialSheetSkeleton } from '@/components/FinancialSheet';
 import { useSalesByItemsContext } from './SalesByItemProvider';
-
-import SalesByItemsTable from './SalesByItemsTable';
+import { SalesByItemsTable } from './SalesByItemsTable';
 import { withCurrentOrganization } from '@/containers/Organization/withCurrentOrganization';
 
+interface SalesByItemsBodyOwnProps {}
+interface SalesByItemsWithCurrentOrganizationProps {
+  organizationName: string;
+}
+type SalesByItemsBodyJSXProps = SalesByItemsBodyOwnProps &
+  SalesByItemsWithCurrentOrganizationProps;
+
 /**
- *
- * @returns {JSX.Element}
+ * Sales by items body.
  */
-function SalesByItemsBodyJSX({
-  // #withCurrentOrganization
-  organizationName,
-}) {
+function SalesByItemsBodyJSX({ organizationName }: SalesByItemsBodyJSXProps) {
   const { isLoading } = useSalesByItemsContext();
 
   return (
@@ -30,8 +29,9 @@ function SalesByItemsBodyJSX({
   );
 }
 
-export const SalesByItemsBody = R.compose(
+export const SalesByItemsBody = pipe(
+  SalesByItemsBodyJSX,
   withCurrentOrganization(({ organization }) => ({
     organizationName: organization.name,
   })),
-)(SalesByItemsBodyJSX);
+);

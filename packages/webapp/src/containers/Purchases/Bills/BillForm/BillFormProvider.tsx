@@ -1,5 +1,13 @@
-// @ts-nocheck
 import React, { createContext, useState } from 'react';
+import type {
+  Bill,
+  CreateBillBody,
+  EditBillBody,
+  AccountsList,
+  WarehousesListResponse,
+  BranchesListResponse,
+  TaxRatesListResponse,
+} from '@bigcapital/sdk-ts';
 import { Features } from '@/constants';
 import { useFeatureCan } from '@/hooks/state';
 import { DashboardInsider } from '@/components/Dashboard';
@@ -15,32 +23,59 @@ import {
   useCreateBill,
   useEditBill,
 } from '@/hooks/query';
-import { useTaxRates } from '@/hooks/query/taxRates';
+import { useTaxRates } from '@/hooks/query/tax-rates';
 
-const BillFormContext = createContext();
+type BillFormSubmitPayload = {
+  redirect?: boolean;
+};
+
+type BillFormContextValue = {
+  accounts: AccountsList | undefined;
+  vendors: any[] | undefined;
+  items: any[] | undefined;
+  bill: Bill | undefined;
+  warehouses: WarehousesListResponse | undefined;
+  branches: BranchesListResponse | undefined;
+  projects: any[] | undefined;
+  taxRates: TaxRatesListResponse | undefined;
+  submitPayload: BillFormSubmitPayload;
+  isNewMode: boolean;
+
+  isSettingLoading: boolean;
+  isBillLoading: boolean;
+  isAccountsLoading: boolean;
+  isItemsLoading: boolean;
+  isVendorsLoading: boolean;
+  isFeatureLoading: boolean;
+  isBranchesSuccess: boolean;
+  isWarehousesSuccess: boolean;
+  isTaxRatesLoading: boolean;
+
+  createBillMutate: (values: CreateBillBody) => Promise<void>;
+  editBillMutate: (args: [number, EditBillBody]) => Promise<void>;
+  setSubmitPayload: React.Dispatch<React.SetStateAction<BillFormSubmitPayload>>;
+};
+
+const BillFormContext = createContext<BillFormContextValue | undefined>(
+  undefined,
+);
 
 // Filter all purchasable items only.
 const stringifiedFilterRoles = JSON.stringify([
-  {
-    index: 1,
-    fieldKey: 'purchasable',
-    value: true,
-    condition: '&&',
-    comparator: 'equals',
-  },
-  {
-    index: 2,
-    fieldKey: 'active',
-    value: true,
-    condition: '&&',
-    comparator: 'equals',
-  },
+  { index: 1, fieldKey: 'purchasable', value: true, condition: '&&', comparator: 'equals' },
+  { index: 2, fieldKey: 'active', value: true, condition: '&&', comparator: 'equals' },
 ]);
+
+
+type BillFormProviderProps = {
+  billId?: number;
+  children?: React.ReactNode;
+};
 
 /**
  * Bill form provider.
  */
-function BillFormProvider({ billId, ...props }) {
+function BillFormProvider({ billId, ...props }: BillFormProviderProps) {
   // Features guard.
   const { featureCan } = useFeatureCan();
   const isWarehouseFeatureCan = featureCan(Features.Warehouses);
@@ -51,20 +86,14 @@ function BillFormProvider({ billId, ...props }) {
   const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
 
   // Handle fetch vendors data table
-  const {
-    data: { vendors },
-    isLoading: isVendorsLoading,
-  } = useVendors({ page_size: 10000 });
-
+  const { data: vendorsData, isLoading: isVendorsLoading } = useVendors({
+    page_size: 10000,
+  });
   // Handle fetch Items data table or list
-  const {
-    data: { items },
-    isLoading: isItemsLoading,
-  } = useItems({
+  const { data: itemsData, isLoading: isItemsLoading } = useItems({
     page_size: 10000,
     stringified_filter_roles: stringifiedFilterRoles,
   });
-
   // Handle fetch bill details.
   const { data: bill, isLoading: isBillLoading } = useBill(billId, {
     enabled: !!billId,
@@ -88,16 +117,16 @@ function BillFormProvider({ billId, ...props }) {
   const { data: taxRates, isLoading: isTaxRatesLoading } = useTaxRates();
 
   // Fetches the projects list.
-  const {
-    data: { projects },
-    isLoading: isProjectsLoading,
-  } = useProjects({}, { enabled: !!isProjectsFeatureCan });
+  const { data: projectsData, isLoading: isProjectsLoading } = useProjects(
+    {},
+    { enabled: !!isProjectsFeatureCan },
+  );
 
   // Handle fetching bill settings.
   const { isFetching: isSettingLoading } = useSettings();
 
   // Form submit payload.
-  const [submitPayload, setSubmitPayload] = useState({});
+  const [submitPayload, setSubmitPayload] = useState<BillFormSubmitPayload>({});
 
   // Create and edit bills mutations.
   const { mutateAsync: createBillMutate } = useCreateBill();
@@ -112,15 +141,15 @@ function BillFormProvider({ billId, ...props }) {
     isProjectsLoading ||
     isTaxRatesLoading;
 
-  const provider = {
-    accounts,
-    vendors,
-    items,
+  const provider: BillFormContextValue = {
+    accounts: accounts ?? [],
+    vendors: vendorsData?.data ?? [],
+    items: itemsData?.data ?? [],
     bill,
-    warehouses,
-    branches,
-    projects,
-    taxRates,
+    warehouses: warehouses ?? [],
+    branches: branches ?? [],
+    projects: projectsData?.projects,
+    taxRates: taxRates ?? [],
     submitPayload,
     isNewMode,
 
@@ -134,8 +163,12 @@ function BillFormProvider({ billId, ...props }) {
     isWarehousesSuccess,
     isTaxRatesLoading,
 
-    createBillMutate,
-    editBillMutate,
+    createBillMutate: createBillMutate as (
+      values: CreateBillBody,
+    ) => Promise<void>,
+    editBillMutate: editBillMutate as (
+      args: [number, EditBillBody],
+    ) => Promise<void>,
     setSubmitPayload,
   };
 
@@ -151,6 +184,14 @@ function BillFormProvider({ billId, ...props }) {
   );
 }
 
-const useBillFormContext = () => React.useContext(BillFormContext);
+const useBillFormContext = (): BillFormContextValue => {
+  const ctx = React.useContext(BillFormContext);
+  if (!ctx) {
+    throw new Error(
+      'useBillFormContext must be used within a BillFormProvider',
+    );
+  }
+  return ctx;
+};
 
 export { BillFormProvider, useBillFormContext };
